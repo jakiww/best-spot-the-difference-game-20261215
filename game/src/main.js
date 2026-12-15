@@ -153,7 +153,14 @@ function useHint() {
   if (state.screen !== 'play' || state.hintsLeft <= 0 || state.hintCooldown > 0) return;
   const remaining = state.level.diffs.filter((d) => !state.found.has(d.id));
   if (!remaining.length) return;
-  const diff = remaining[Math.floor(Math.random() * remaining.length)];
+  // prefer a difference whose hint ring clears every gold find ring,
+  // so the two signals never tangle; fall back to any remaining one
+  const clear = remaining.filter((d) => state.level.diffs.every(
+    (f) => !state.found.has(f.id)
+      || Math.hypot(d.x - f.x, d.y - f.y) > d.r * 1.45 + f.r * 0.82,
+  ));
+  const pool = clear.length ? clear : remaining;
+  const diff = pool[Math.floor(Math.random() * pool.length)];
   state.hintsLeft -= 1;
   state.hintCooldown = RULES.hintCooldownSeconds;
   state.hint = { id: diff.id, until: state.now + 3.2 };
@@ -195,18 +202,39 @@ attachInput(canvas, {
   },
 });
 
-// ---- deterministic screenshot staging: ?shot=cover|level2|hint|menu&seed=N
+// ---- deterministic screenshot staging: ?shot=cover|level2|level3|menu&seed=N
 function stageShot(name) {
   state.frozen = true;
   if (name === 'menu') { toMenu(); state.now = 1; return; }
   if (name === 'level2') {
+    // the urgent frame: under 20 seconds the bar runs red and pulses
+    // and the clock itself turns red — time pressure, shown not told.
+    // now is picked so the pulse sits at its brightest in a still.
     startLevel(1);
     state.score = 500;
-    state.timeLeft = 96;
+    state.timeLeft = 14;
     for (const id of ['sun', 'sail', 'barrel']) {
       state.found.add(id); state.foundAt[id] = 0;
     }
     state.lastFind = 'A barrel turned teal';
+    state.lastFindAt = 0.2;
+    state.now = 0.87;
+    return;
+  }
+  if (name === 'level3') {
+    // the third set mid-game: 6 of 10 found, and the hint ring up on
+    // the kite — clear of every gold ring — with its cooldown ticking
+    // in the header, so hints visibly behave instead of revealing all
+    startLevel(2);
+    state.score = 760;
+    state.timeLeft = 132;
+    for (const id of ['cloud', 'bunting', 'apples', 'cushion', 'mushroom', 'sandwich']) {
+      state.found.add(id); state.foundAt[id] = 0;
+    }
+    state.hintsLeft = 2;
+    state.hintCooldown = 9;
+    state.hint = { id: 'kite', until: 99 };
+    state.lastFind = 'The mushroom cap changed colour';
     state.lastFindAt = 1.4;
     state.now = 2;
     return;
@@ -219,14 +247,6 @@ function stageShot(name) {
   }
   state.lastFind = 'The cat slipped away';
   state.lastFindAt = 1.4;
-  if (name === 'hint') {
-    // the hint ring is up and the cooldown is ticking in the header:
-    // hints visibly behave instead of being an unlimited reveal
-    state.hintsLeft = 2;
-    state.hintCooldown = 9;
-    state.hint = { id: 'jar', until: 99 };
-    state.lastFind = '';
-  }
   state.now = 2;
 }
 

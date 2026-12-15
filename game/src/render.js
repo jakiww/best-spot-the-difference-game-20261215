@@ -71,11 +71,22 @@ export function drawHeader(ctx, state) {
   for (let s = 30; s < level.time; s += 30) {
     ctx.fillRect(40 + (STAGE.w - 80) * (s / level.time) - 1, 98, 2, 16);
   }
-  ctx.fillStyle = COLORS.paper;
-  ctx.font = 'bold 16px system-ui, sans-serif';
-  ctx.textAlign = 'center';
+  // the clock rides the bar; in the urgent window it turns red,
+  // grows, and sits on a dark pill so the pressure reads in a still
   const mm = Math.floor(timeLeft / 60), ss = String(Math.floor(timeLeft % 60)).padStart(2, '0');
-  ctx.fillText(`${mm}:${ss}`, STAGE.w / 2, 106);
+  ctx.textAlign = 'center';
+  if (urgent) {
+    ctx.fillStyle = 'rgba(23,15,51,.88)';
+    rr(ctx, STAGE.w / 2 - 46, 92, 92, 28, 14); ctx.fill();
+    ctx.strokeStyle = `rgba(230,69,69,${pulse})`; ctx.lineWidth = 2.4;
+    rr(ctx, STAGE.w / 2 - 46, 92, 92, 28, 14); ctx.stroke();
+    ctx.fillStyle = '#ff5a5a';
+    ctx.font = 'bold 21px system-ui, sans-serif';
+  } else {
+    ctx.fillStyle = COLORS.paper;
+    ctx.font = 'bold 16px system-ui, sans-serif';
+  }
+  ctx.fillText(`${mm}:${ss}`, STAGE.w / 2, 107);
   // footer help, yielding the strip to the find toast while it is up
   const toastUp = state.lastFind
     && state.now - (state.lastFindAt ?? -99) <= RULES.toastSeconds;
@@ -127,14 +138,14 @@ export function drawPanels(ctx, state) {
     if (hint && now < hint.until) {
       const d = level.diffs.find((v) => v.id === hint.id);
       if (d) {
-        const pulse = 1 + 0.16 * Math.sin(now * 7);
+        const pulse = 1 + 0.1 * Math.sin(now * 7);
         ctx.strokeStyle = COLORS.hint; ctx.lineWidth = 4.5;
         ctx.shadowColor = 'rgba(255,143,171,.8)'; ctx.shadowBlur = 10;
         ctx.setLineDash([10, 8]);
-        ctx.beginPath(); ctx.arc(d.x, d.y, d.r * 1.25 * pulse, 0, 7); ctx.stroke();
+        ctx.beginPath(); ctx.arc(d.x, d.y, d.r * 1.15 * pulse, 0, 7); ctx.stroke();
         ctx.setLineDash([]);
         ctx.shadowBlur = 0;
-        const labelY = Math.max(16, d.y - d.r * 1.25 * pulse - 14);
+        const labelY = Math.max(16, d.y - d.r * 1.15 * pulse - 14);
         ctx.fillStyle = COLORS.hint;
         rr(ctx, d.x - 27, labelY - 11, 54, 22, 11); ctx.fill();
         ctx.fillStyle = COLORS.ink;

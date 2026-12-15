@@ -229,6 +229,13 @@ function boat(ctx, x, y, s, hull, sail, flagColor) {
   ctx.fillStyle = 'rgba(255,255,255,.25)'; ctx.fillRect(x - 62 * s, y, 124 * s, 5 * s);
   ctx.strokeStyle = '#4a2c17'; ctx.lineWidth = 4 * s;
   ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - 104 * s); ctx.stroke();
+  // rigging from the masthead down to bow and stern
+  ctx.strokeStyle = 'rgba(43,33,53,.65)'; ctx.lineWidth = 1.6 * s;
+  ctx.beginPath();
+  ctx.moveTo(x, y - 102 * s); ctx.lineTo(x + 58 * s, y - 2 * s);
+  ctx.moveTo(x, y - 102 * s); ctx.lineTo(x - 58 * s, y - 2 * s);
+  ctx.moveTo(x, y - 78 * s); ctx.lineTo(x + 40 * s, y - 2 * s);
+  ctx.stroke();
   ctx.fillStyle = sail;
   ctx.beginPath();
   ctx.moveTo(x + 4 * s, y - 100 * s); ctx.lineTo(x + 4 * s, y - 8 * s);
@@ -248,6 +255,39 @@ function paintHarbor(ctx, has) {
   const rand = mulberry32(2202);
   sky(ctx, '#3a2a6b', '#e8734a');
   stars(ctx, rand, 34, 120);
+  // dusk cloud bands catching the last light, identical in both
+  // panels so the upper sky carries mood without hiding a difference
+  const band = (x, y, w, color) => {
+    ctx.fillStyle = color;
+    for (const [dx, dy, rx] of [[0, 0, w / 2], [-w / 3, 5, w / 3.4], [w / 3, 4, w / 3.8]]) {
+      ctx.beginPath(); ctx.ellipse(x + dx, y + dy, rx, 9, 0, 0, 7); ctx.fill();
+    }
+  };
+  band(150, 52, 240, 'rgba(122,74,123,.55)');
+  band(430, 36, 260, 'rgba(90,58,120,.5)');
+  band(300, 96, 300, 'rgba(232,115,74,.34)');
+  band(96, 138, 190, 'rgba(255,150,90,.30)');
+  band(492, 118, 200, 'rgba(160,84,110,.38)');
+  band(250, 176, 340, 'rgba(255,170,100,.22)');
+  // far shore lights pricking the horizon on the left
+  for (let i = 0; i < 16; i++) {
+    const lx = 18 + i * 21 + (i % 3) * 4;
+    ctx.fillStyle = 'rgba(255,220,150,.85)';
+    ctx.beginPath(); ctx.arc(lx, 282 - (i % 4), 1.9, 0, 7); ctx.fill();
+    ctx.fillStyle = 'rgba(255,205,140,.28)';
+    ctx.fillRect(lx - 1, 288, 2, 9);
+  }
+  // one distant sail on the horizon, a dark silhouette with a lamp
+  ctx.fillStyle = 'rgba(44,33,84,.9)';
+  ctx.beginPath();
+  ctx.moveTo(330, 284); ctx.lineTo(330, 244); ctx.lineTo(352, 284);
+  ctx.closePath(); ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(326, 284); ctx.lineTo(326, 254); ctx.lineTo(310, 284);
+  ctx.closePath(); ctx.fill();
+  ctx.fillRect(306, 284, 52, 5);
+  ctx.fillStyle = '#ffd166';
+  ctx.beginPath(); ctx.arc(330, 242, 2.6, 0, 7); ctx.fill();
   // low sun; smaller and paler on the right (difference)
   const sunR = has('sun') ? 26 : 36;
   const glow = ctx.createRadialGradient(128, 252, 4, 128, 252, 130);
@@ -291,6 +331,15 @@ function paintHarbor(ctx, has) {
     ctx.beginPath();
     ctx.arc(gx - 9, gy, 9, Math.PI * 1.12, Math.PI * 1.88);
     ctx.arc(gx + 9, gy, 9, Math.PI * 1.12, Math.PI * 1.88);
+    ctx.stroke();
+  }
+  // a smaller, farther flock high on the right, same in both panels
+  ctx.lineWidth = 1.9;
+  ctx.strokeStyle = 'rgba(43,33,53,.75)';
+  for (const [gx, gy] of [[428, 74], [462, 56], [492, 82], [398, 52]]) {
+    ctx.beginPath();
+    ctx.arc(gx - 6, gy, 6, Math.PI * 1.12, Math.PI * 1.88);
+    ctx.arc(gx + 6, gy, 6, Math.PI * 1.12, Math.PI * 1.88);
     ctx.stroke();
   }
   // boats: big sail changes stripe colour, small boat loses its flag
